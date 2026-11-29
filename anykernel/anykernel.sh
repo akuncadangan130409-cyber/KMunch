@@ -223,11 +223,19 @@ chmod 666 /proc/oplus_afs_config/afs_config 2>/dev/null
 chmod 666 /proc/oplus_mem/memory_monitor 2>/dev/null
 chmod 666 /proc/devinfo/lcd* 2>/dev/null
 chmod 666 /sys/class/oplus_chg/*/* 2>/dev/null
-pm disable com.oplus.audio.dolbyservice 2>/dev/null || true
-settings put global hidden_api_policy 1 2>/dev/null || true
+if [ "$BOOTMODE" = "true" ]; then
+    pm disable com.oplus.audio.dolbyservice 2>/dev/null || true
+    settings put global hidden_api_policy 1 2>/dev/null || true
+fi
 
 # Post-boot tuning service for KernelSU/Magisk/APatch (ensures uclamp & vm.page-cluster persistence)
-if [ -d /data/adb/service.d ]; then
+# Only install service script when booted (not in recovery) and /data is decrypted/writable
+DATA_WRITABLE=0;
+if [ "$BOOTMODE" = "true" ] && [ -d /data/adb ] && touch /data/adb/.ignis_test 2>/dev/null; then
+    rm -f /data/adb/.ignis_test 2>/dev/null;
+    DATA_WRITABLE=1;
+fi;
+if [ "$DATA_WRITABLE" = "1" ] && [ -d /data/adb/service.d ]; then
     cat << 'EOF_POSTBOOT' > /data/adb/service.d/99-ignis-rei.sh
 #!/system/bin/sh
 while [ "$(getprop sys.boot_completed)" != "1" ]; do
@@ -235,9 +243,9 @@ while [ "$(getprop sys.boot_completed)" != "1" ]; do
 done
 sleep 3
 for p in /sys/devices/system/cpu/cpufreq/policy*/schedutil/down_rate_limit_us; do
-    [ -f "$p" ] && echo 5000 > "$p" 2>/dev/null
+    [ -f "$p" ] && echo 8000 > "$p" 2>/dev/null
 done
-[ -f /dev/cpuctl/top-app/cpu.uclamp.min ] && echo 10 > /dev/cpuctl/top-app/cpu.uclamp.min 2>/dev/null
+[ -f /dev/cpuctl/top-app/cpu.uclamp.min ] && echo 20 > /dev/cpuctl/top-app/cpu.uclamp.min 2>/dev/null
 [ -f /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive ] && echo 1 > /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 2>/dev/null
 sysctl -w vm.page-cluster=0 2>/dev/null || true
 sysctl -w vm.swappiness=100 2>/dev/null || true
@@ -245,7 +253,7 @@ sysctl -w vm.vfs_cache_pressure=60 2>/dev/null || true
 sysctl -w vm.dirty_background_ratio=5 2>/dev/null || true
 sysctl -w vm.dirty_ratio=15 2>/dev/null || true
 sysctl -w vm.watermark_boost_factor=0 2>/dev/null || true
-sysctl -w vm.watermark_scale_factor=150 2>/dev/null || true
+sysctl -w vm.watermark_scale_factor=25 2>/dev/null || true
 sysctl -w vm.min_free_kbytes=65536 2>/dev/null || true
 chmod 666 /proc/oplus_scheduler/sched_assist/* 2>/dev/null || true
 chmod 666 /proc/oplus_scheduler/sched_assist/audio/* 2>/dev/null || true
@@ -259,18 +267,18 @@ fi
 
 if [ "$BOOTMODE" = "true" ]; then
     for p in /sys/devices/system/cpu/cpufreq/policy*/schedutil/down_rate_limit_us; do
-        [ -f "$p" ] && echo 5000 > "$p" 2>/dev/null
+        [ -f "$p" ] && echo 8000 > "$p" 2>/dev/null
     done
-    [ -f /dev/cpuctl/top-app/cpu.uclamp.min ] && echo 10 > /dev/cpuctl/top-app/cpu.uclamp.min 2>/dev/null
+    [ -f /dev/cpuctl/top-app/cpu.uclamp.min ] && echo 20 > /dev/cpuctl/top-app/cpu.uclamp.min 2>/dev/null
     [ -f /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive ] && echo 1 > /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 2>/dev/null
     sysctl -w vm.page-cluster=0 2>/dev/null || true
     sysctl -w vm.swappiness=100 2>/dev/null || true
     sysctl -w vm.vfs_cache_pressure=60 2>/dev/null || true
     sysctl -w vm.dirty_background_ratio=5 2>/dev/null || true
     sysctl -w vm.dirty_ratio=15 2>/dev/null || true
-sysctl -w vm.watermark_boost_factor=0 2>/dev/null || true
-sysctl -w vm.watermark_scale_factor=150 2>/dev/null || true
-sysctl -w vm.min_free_kbytes=65536 2>/dev/null || true
+    sysctl -w vm.watermark_boost_factor=0 2>/dev/null || true
+    sysctl -w vm.watermark_scale_factor=25 2>/dev/null || true
+    sysctl -w vm.min_free_kbytes=65536 2>/dev/null || true
     chmod 666 /proc/oplus_scheduler/sched_assist/* 2>/dev/null || true
     chmod 666 /proc/oplus_scheduler/sched_assist/audio/* 2>/dev/null || true
     chmod 666 /proc/oplus_frame_boost/* 2>/dev/null || true

@@ -194,30 +194,6 @@ bool oplus_is_fg_task(struct task_struct *p)
 }
 EXPORT_SYMBOL_GPL(oplus_is_fg_task);
 
-static inline bool is_critical_ui_thread(struct task_struct *p)
-{
-	/* Ultra-fast 1-byte reject for 99% of tasks */
-	char c0 = p->comm[0];
-
-	if (c0 == 'R' && !strncmp(p->comm, "RenderThread", 12))
-		return true;
-	if (c0 == 's' && !strncmp(p->comm, "surfaceflinger", 14))
-		return true;
-	if (c0 == 'S' && !strncmp(p->comm, "SurfaceFlinger", 14))
-		return true;
-	if (c0 == 'H' && !strncmp(p->comm, "HwComposer", 10))
-		return true;
-	if (c0 == 'c' && !strncmp(p->comm, "composer", 8))
-		return true;
-	if (c0 == 'c' && !strncmp(p->comm, "cr_renderer", 11))
-		return true;
-	if (c0 == 'C' && !strncmp(p->comm, "Chrome_InProcRe", 15))
-		return true;
-	if (c0 == 'U' && !strncmp(p->comm, "UnityMain", 9))
-		return true;
-	return false;
-}
-
 unsigned long oplus_ux_min_util(struct task_struct *p)
 {
 	u32 state;
@@ -233,11 +209,11 @@ unsigned long oplus_ux_min_util(struct task_struct *p)
 	if (!state) {
 		/*
 		 * Even if userspace didn't tag SurfaceFlinger/RenderThread yet
-		 * (e.g. AOSP/HyperOS), provide light 120Hz responsiveness when
+		 * (e.g. AOSP/HyperOS), provide 120Hz responsiveness when
 		 * frame_boost is enabled.
 		 */
-		if (READ_ONCE(oplus_fbg_enabled) && is_critical_ui_thread(p))
-			util = 256;
+		if (READ_ONCE(oplus_fbg_enabled) && oplus_is_critical_ui_thread(p))
+			util = 320;
 		else
 			return 0;
 	} else {

@@ -45,6 +45,30 @@ extern int oplus_fbg_slide_min_util;
 extern int oplus_fbg_min_util;
 extern int oplus_uclamp_boost_min;
 
+static inline bool oplus_is_critical_ui_thread(const struct task_struct *p)
+{
+	/* Ultra-fast 1-byte reject for 99% of tasks */
+	char c0 = p->comm[0];
+
+	if (c0 == 'R' && !strncmp(p->comm, "RenderThread", 12))
+		return true;
+	if (c0 == 's' && !strncmp(p->comm, "surfaceflinger", 14))
+		return true;
+	if (c0 == 'S' && !strncmp(p->comm, "SurfaceFlinger", 14))
+		return true;
+	if (c0 == 'H' && !strncmp(p->comm, "HwComposer", 10))
+		return true;
+	if (c0 == 'c' && !strncmp(p->comm, "composer", 8))
+		return true;
+	if (c0 == 'c' && !strncmp(p->comm, "cr_renderer", 11))
+		return true;
+	if (c0 == 'C' && !strncmp(p->comm, "Chrome_InProcRe", 15))
+		return true;
+	if (c0 == 'U' && !strncmp(p->comm, "UnityMain", 9))
+		return true;
+	return false;
+}
+
 static inline bool oplus_is_ux_task(struct task_struct *p)
 {
 	if (!p || !READ_ONCE(oplus_sched_assist_enabled))
@@ -52,6 +76,8 @@ static inline bool oplus_is_ux_task(struct task_struct *p)
 	if ((READ_ONCE(p->oplus_ux_state) & (SA_TYPE_MASK | SA_INHERIT_MASK)) != 0)
 		return true;
 	if (p->group_leader && (READ_ONCE(p->group_leader->oplus_ux_state) & (SA_TYPE_MASK | SA_INHERIT_MASK)) != 0)
+		return true;
+	if (READ_ONCE(oplus_fbg_enabled) && oplus_is_critical_ui_thread(p))
 		return true;
 	return false;
 }

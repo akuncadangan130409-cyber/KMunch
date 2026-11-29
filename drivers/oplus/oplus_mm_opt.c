@@ -131,12 +131,12 @@ static void proactive_compact_workfn(struct work_struct *work)
 		unsigned long total = totalram_pages;
 		long avail = si_mem_available();
 
-		/* Gentle order-2 background compaction when RAM gets tight (< 25%) */
-		if (total && avail < (long)(total / 4))
+		/* Gentle order-2 background compaction only when RAM is genuinely tight (< 12.5%) */
+		if (total && avail < (long)(total / 8))
 			trigger_async_compaction(2);
 	}
 
-	schedule_delayed_work(&proactive_compact_work, 30 * HZ);
+	schedule_delayed_work(&proactive_compact_work, 60 * HZ);
 }
 
 /* ---------------- SIGKILL Diagnosis ---------------- */
