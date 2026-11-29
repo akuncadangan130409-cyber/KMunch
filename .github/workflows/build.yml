@@ -1,4 +1,4 @@
-name: Build Kernel - Ignis-Rei (munch)
+name: Build Kernel - Ignis-Rei (munch) F4
 
 on:
   workflow_dispatch:
